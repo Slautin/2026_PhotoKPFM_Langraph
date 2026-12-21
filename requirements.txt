@@ -1,0 +1,24 @@
+# Direct dependencies for phkpfm_langgraph (cross-platform).
+#
+#   python -m venv .venv
+#   source .venv/bin/activate         # Windows: .venv\Scripts\activate
+#   python -m pip install -U pip
+#   pip install -r requirements.txt
+#
+# For the EXACT versions used in development, see requirements.lock.txt.
+
+numpy
+scipy
+pydantic>=2
+PyYAML
+h5py
+matplotlib
+Pillow                 # plate photo detection (utils/platemap.py)
+
+langgraph==1.2.25      # the automation graph
+torch==2.3.1           # CPU build is fine; on Linux add: --index-url https://download.pytorch.org/whl/cpu
+gpytorch==1.12         # marginalized GP
+SciFiReaders==0.12.7   # reads Asylum .ibw (pulls sidpy, igor2, ...)
+
+# Hardware only (Asylum AFM control PC) — NOT needed for emulator runs:
+# aespm==1.1.4

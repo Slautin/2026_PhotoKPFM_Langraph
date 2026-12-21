@@ -1,0 +1,38 @@
+[project]
+name = "phkpfm-langgraph"
+version = "0.1.0"
+description = "LangGraph automation for photoKPFM combinatorial perovskite screening"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "numpy",
+    "scipy",
+    "pydantic>=2",
+    "PyYAML",
+    "h5py",
+    "matplotlib",
+    "Pillow",                 # plate photo detection
+    "langgraph==1.2.25",      # the automation graph
+    "torch==2.3.1",           # GP backend (CPU)
+    "gpytorch==1.12",         # marginalized GP
+    "SciFiReaders==0.12.7",   # reads Asylum .ibw
+]
+
+[project.optional-dependencies]
+# Asylum AFM control PC only (not needed for emulator runs):  uv sync --extra hardware
+hardware = ["aespm==1.1.4"]
+
+[tool.uv]
+# This is an application (run from the folder / PYTHONPATH), not an installable package.
+package = false
+
+# Pull torch from the CPU wheel index on Linux/Windows (avoids the ~900MB CUDA build).
+# macOS wheels come from PyPI (no separate CPU variant there), so it's left ungated.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]

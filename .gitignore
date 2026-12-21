@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+_demo/
+*.h5
+!20260311_*.h5
+run_results.h5
+run_results.json

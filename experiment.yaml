@@ -1,0 +1,48 @@
+meta:
+  sample_name: PEA_BDA_FAPI_3
+  experiment_name: 20260311_ternary
+  data_folder: "C:/Users/Asylum User/Documents/AEtesting/data_exchange"
+  random_seed: 42
+
+composition:
+  lib_type: ternary
+  components: [PEA, BDA, FA]
+  plate: {step: 8, total: 100, start: [100, 0, 0]}   # 91 wells; plate fill order PEA,BDA,FA; apex=PEA (A1)
+
+gp:
+  nu: 1.5
+  order: 13
+  seed_scale_mV: null
+  baseline_offset_sd_mV: 1000
+  lengthscale:    {dist: lognormal, center: 0.30, log_sd: 0.70}
+  signal_scale:   {dist: lognormal, center: 1.00, log_sd: 0.70}
+  noise_fraction: {dist: beta,      alpha: 2, beta: 2}
+
+acquisition:
+  seeds:
+    - {FA: 100}
+    - {PEA: 100}
+    - {BDA: 100}
+    - {FA: 50, PEA: 50}
+    - {FA: 34, BDA: 33, PEA: 33}
+  n_steps: 15
+  ref_interval: 3
+  allow_resampling: false
+  acq_type: MU
+
+processing:
+  statistic: mean
+  error: spatial_std
+  crop_border: 10
+  align: topography
+
+afm:
+  illumination: 50
+  illumination_delay_s: 20
+  kpfm_mode: AM_dual
+  nap_tip_voltage_v: 3.0
+  scan_size_m: 5.0e-6
+  scan_pixels: 128
+  setpoint_ratio: 0.606
+  withdraw_m: 500.0e-6
+  probe: {model: SCM-PIT-V2, coating: PtIr}
