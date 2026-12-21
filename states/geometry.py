@@ -11,11 +11,51 @@ Relationship:
 """
 from __future__ import annotations
 
-from typing import Optional
+from datetime import datetime
+from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from utils.arrays import NDArrayF
+
+
+class GeometryProvenance(BaseModel):
+    """How a Geometry was built - kept for the run record / reproducibility.
+
+    All optional: a Geometry assembled by hand (manual registration) can leave it None.
+    `build_geometry` fills it from the photo-alignment pass; the independent-well check
+    (verify_*) is written in afterwards by record_verification.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    # photo + scale
+    photo_path: Optional[str] = Field(default=None, description="Plate photo used for detection.")
+    fiducial_spacing_mm: Optional[float] = Field(
+        default=None, description="Measured marker spacing the absolute scale was locked to (mm)."
+    )
+    fiducial_sep_detected_mm: Optional[float] = Field(
+        default=None, description="Fiducial separation the photo detected (mm); cross-check vs measured."
+    )
+    # detection quality
+    lattice_resid_mm_mean: Optional[float] = Field(
+        default=None, description="Mean well residual to the ideal lattice (mm)."
+    )
+    lattice_resid_mm_max: Optional[float] = Field(
+        default=None, description="Worst well residual to the ideal lattice (mm)."
+    )
+    # grid used
+    nrows: Optional[int] = Field(default=None, description="Plate rows assumed in detection.")
+    ncols: Optional[int] = Field(default=None, description="Plate columns assumed in detection.")
+    pitch_mm: Optional[float] = Field(default=None, description="Well pitch assumed in detection (mm).")
+    # independent verification (drive to a known well, compare predicted vs actual)
+    verify_well_idx: Optional[int] = Field(default=None, description="Well used for the independent check.")
+    verify_error_m: Optional[float] = Field(
+        default=None, ge=0, description="Predicted-vs-actual stage error at verify_well_idx (m)."
+    )
+    # when + free-form
+    built_at: Optional[datetime] = Field(default=None, description="When this geometry was built.")
+    notes: dict[str, Any] = Field(default_factory=dict, description="Any other provenance.")
 
 
 class Geometry(BaseModel):
@@ -38,6 +78,9 @@ class Geometry(BaseModel):
     )
     height_cal: Optional[NDArrayF] = Field(
         default=None, description="Height-calibration points (M, 3) columns [x, y, height]."
+    )
+    provenance: Optional[GeometryProvenance] = Field(
+        default=None, description="How this geometry was built (photo, spacing, detection quality)."
     )
 
     @model_validator(mode="after")

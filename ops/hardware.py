@@ -36,12 +36,19 @@ class HardwareOps:
     """
 
     def __init__(self, exp, data_folder, *, connection=None,
+                 stage_move_sign=(-1.0, -1.0),
                  meter_path=r"C:\Users\Asylum User\Documents\buffer\Meter.ibw"):
         self.exp = exp
         self.data_folder = data_folder
         self.conn = connection
         self.meter_path = meter_path
-        self._current_loc = np.zeros(2)   # tracked stage xy; moves are relative
+        # Per-axis sign mapping encoder-read direction -> move-command direction.
+        # aespm.move_stage picks its direction from BUTTONS (x>0 -> MoveStageLeft,
+        # y>0 -> MoveStageDown), which run OPPOSITE to StagePositionX/Y on this stage,
+        # so the default is (-1, -1). Re-calibrate with the jog test if a +step makes the
+        # reading go the wrong way, and flip the affected axis.
+        self.stage_move_sign = np.asarray(stage_move_sign, float)
+        self._current_loc = np.zeros(2)   # last-COMMANDED xy (logging only; not used to size moves)
         self._plane = None                # cached height plane-fit coeffs (a, b, c)
 
     # ---------- helpers ----------
@@ -62,6 +69,16 @@ class HardwareOps:
         """Read the deflection meter (amplitude at index 2). Mirrors exp.read_meter()."""
         ae.write_spm(commands="GetMeter()", connection=self.conn)
         return ae.ibw_read(self.meter_path, lines=True, connection=self.conn)
+
+    def _read_stage(self) -> np.ndarray:
+        """Actual stage xy (m) from the controller - the single source of truth for moves.
+
+        Moves are relative (ae.move_stage takes a displacement), so every step is sized
+        from where the stage ACTUALLY is, never from bookkeeping. This self-corrects
+        residual/backlash and removes the old 'assume we start at (0,0)' first-move bug.
+        """
+        xy = ae.read_spm(key=["StagePositionX", "StagePositionY"], connection=self.conn)
+        return np.asarray(xy, float).ravel()
 
     def _scan_and_read(self, direction: str, afm: Optional[AFM], timeout=1200.0) -> RawScan:
         """Trigger one scan (ScanDown/ScanUp), wait for the new .ibw, read it via load_frame.
@@ -92,16 +109,29 @@ class HardwareOps:
     def _set_illumination(self, level):
         ae.write_spm(f'irpxl_WriteValue("Illumination", {level})\n', wait=1, connection=self.conn)
 
+    def move_stage_to(self, xy) -> np.ndarray:
+        """Move the stage to an ABSOLUTE target xy (m), sized from the ACTUAL position.
+
+        The one bare stage-move primitive - no height, no approach, no setpoint, just motion.
+        The relative step is sized from a live read (self-correcting; no 'start at (0,0)'
+        assumption). move_and_approach and acquire_reference build on it; preflight /
+        alignment / jog notebooks call it directly. Returns the post-move stage read.
+        """
+        target = np.asarray(xy, float).ravel()
+        step = target - self._read_stage()                       # size the step from the ACTUAL position
+        if step.any():                                           # only move if we actually shifted
+            self.exp.execute('EnableStage', wait=8)
+            # apply the per-axis sign: move-command direction vs encoder-read direction
+            ae.move_stage(distance=self.stage_move_sign * step, connection=self.conn)
+        self._current_loc = target                               # last-commanded (logging only)
+        return self._read_stage()
+
     # ---------- InstrumentOps ----------
     def move_and_approach(self, well_idx: int, afm: AFM, geometry: Optional[Geometry]) -> None:
         """Set sample height, drive to the well's stage xy, re-approach to a fresh setpoint."""
         next_loc = np.asarray(geometry.centers_stage[well_idx], float)
         self.exp.execute('SampleHeight', self._sample_height(geometry, next_loc))
-        step = next_loc - self._current_loc
-        if step.any():                                           # only move if we actually shifted
-            self.exp.execute('EnableStage', wait=8)
-            ae.move_stage(distance=step, connection=self.conn)
-        self._current_loc = next_loc
+        self.move_stage_to(next_loc)                             # bare stage move (read-then-step)
 
         amp = float(self._read_meter()[2])                       # free-air amplitude
         scale = 1e-3 if amp > 10 else 1.0                        # notebook's mV/V unit switch
@@ -138,14 +168,10 @@ class HardwareOps:
         if geometry is None or geometry.hopg_coords is None:
             raise ValueError("HOPG reference requires geometry.hopg_coords")
         hopg = np.asarray(geometry.hopg_coords, float)
-        step = hopg - self._current_loc
-        if step.any():
-            self.exp.execute('EnableStage', wait=8)
-            ae.move_stage(distance=step, connection=self.conn)
-        self._current_loc = hopg
+        self.move_stage_to(hopg)                                 # bare stage move (read-then-step)
         self._set_illumination(0)
         return self._scan_and_read('ScanDown', afm)
 
     def read_stage_position(self) -> np.ndarray:
-        """Tracked stage xy (moves are relative, so we keep the running position)."""
-        return self._current_loc.copy()
+        """Actual stage xy (m) read from the controller - the source of truth for moves."""
+        return self._read_stage()

@@ -8,7 +8,12 @@ from __future__ import annotations
 from typing import Optional
 
 import numpy as np
-import SciFiReaders as sr
+
+# NOTE: SciFiReaders is imported lazily inside load_frame (not at module top) so that
+# importing this module - and anything that depends on it, e.g. ops.hardware for stage
+# positioning - does NOT pull in the heavy SciFiReaders -> sidpy -> dask_ml -> pyarrow
+# stack. That stack is only needed to decode scan pixels, and currently has a numpy-2
+# version conflict in the venv; keeping it lazy lets positioning work regardless.
 
 
 def load_frame(
@@ -25,6 +30,8 @@ def load_frame(
     Raises ValueError on a non-image wave (e.g. a force curve like SKPM_0000),
     so a bad file can never be silently averaged into a bogus statistic.
     """
+    import SciFiReaders as sr                          # lazy: see module-top note
+
     datasets = sr.IgorIBWReader(path).read()          # dict {key: sidpy.Dataset}
     by_title = {getattr(ds, "title", k): ds for k, ds in datasets.items()}
 
