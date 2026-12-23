@@ -65,6 +65,12 @@ done → finalize} → back to scheduler`. Only the measure nodes touch `ops` (i
   setpoint (= setpoint_ratio × measured amplitude). It does NOT send scan geometry,
   `kpfm_mode`, or `withdraw_m` — those are inherited from the Asylum UI / recorded as
   nominal. (See `ops/hardware.py`.)
+- **Dark-pass sequence** (per well): `move_and_approach` does SampleHeight → stage move →
+  `StartApproach` → setpoint/trigger; then `acquire_scan('dark')` does `SimpleEngageMe`
+  (engage feedback) → light off → `ElectricalSingleForce` (force curve to find the nap
+  position) → NapTipVoltage → ElectricalTune → center phase → ScanDown. The `light` pass
+  reuses this tune. Scan files are read by waiting for a new OR updated `.ibw` to go stable
+  (Asylum overwrites filenames) — not by filename alone.
 - **Emulator** restricts candidate wells to those with data (`candidate_idx`) and caps
   `n_steps` so seeds + bo stay within unique wells.
 

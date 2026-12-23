@@ -14,12 +14,14 @@ dependencies = [
     "langgraph==1.2.25",      # the automation graph
     "torch==2.3.1",           # GP backend (CPU)
     "gpytorch==1.12",         # marginalized GP
-    "SciFiReaders==0.12.7",   # reads Asylum .ibw
+    # .ibw scans are read via aespm's igor2-based loader (hardware extra); no SciFiReaders.
 ]
 
 [project.optional-dependencies]
 # Asylum AFM control PC only (not needed for emulator runs):  uv sync --extra hardware
-hardware = ["aespm==1.1.4"]
+# aespm declares no dependencies, so its real runtime needs are pinned here explicitly
+# (igor2 backs the .ibw reader; ipython/paramiko/Pyro5 are imported by aespm at import time).
+hardware = ["aespm==1.1.4", "igor2", "ipython", "paramiko", "Pyro5"]
 
 [tool.uv]
 # This is an application (run from the folder / PYTHONPATH), not an installable package.
@@ -35,4 +37,9 @@ explicit = true
 [tool.uv.sources]
 torch = [
     { index = "pytorch-cpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.3.0",
 ]

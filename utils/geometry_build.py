@@ -26,13 +26,15 @@ def _similarity_two_point(gs, gd):
 
 
 def build_geometry(image_path, fiducial_stage_coords, *, fiducial_spacing_mm=80.0,
-                   hopg_stage=None, height_cal=None, nrows=8, ncols=12, pitch_mm=9.0):
+                   hopg_stage=None, hopg_height_m=None, height_cal=None,
+                   nrows=8, ncols=12, pitch_mm=9.0):
     """Return a Geometry from a plate photo with 2 left-edge fiducials.
 
     image_path            : plate photo (2 purple fiducials on the left edge).
     fiducial_stage_coords : (2,2) stage xy touched at [bottom, top] fiducial.
     fiducial_spacing_mm   : measured marker spacing -> sets the absolute scale.
     hopg_stage            : optional HOPG stage xy.
+    hopg_height_m         : optional HOPG sample height (m); its own Z, not the library plane.
     height_cal            : optional (M,3) [x,y,height] z-touch points.
     """
     coords, info = coords_in_fiducial_frame(image_path, nrows, ncols, pitch_mm)
@@ -60,6 +62,7 @@ def build_geometry(image_path, fiducial_stage_coords, *, fiducial_spacing_mm=80.
         rep_idx=None,
         centers_stage=centers_stage,         # stage frame (same units as the inputs)
         hopg_coords=(None if hopg_stage is None else np.asarray(hopg_stage, float)),
+        hopg_height_m=hopg_height_m,         # HOPG's own Z (m); None until a z-touch is recorded
         height_cal=(None if height_cal is None else np.asarray(height_cal, float)),
         provenance=prov,
     )

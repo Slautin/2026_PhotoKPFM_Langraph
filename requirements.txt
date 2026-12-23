@@ -18,7 +18,7 @@ Pillow                 # plate photo detection (utils/platemap.py)
 langgraph==1.2.25      # the automation graph
 torch==2.3.1           # CPU build is fine; on Linux add: --index-url https://download.pytorch.org/whl/cpu
 gpytorch==1.12         # marginalized GP
-SciFiReaders==0.12.7   # reads Asylum .ibw (pulls sidpy, igor2, ...)
 
-# Hardware only (Asylum AFM control PC) — NOT needed for emulator runs:
+# Hardware only (Asylum AFM control PC) — NOT needed for emulator runs.
+# Also provides the .ibw reader (aespm's igor2-based loader, used by utils/ibw.py):
 # aespm==1.1.4

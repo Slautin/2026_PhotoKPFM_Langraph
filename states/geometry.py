@@ -76,6 +76,10 @@ class Geometry(BaseModel):
     hopg_coords: Optional[NDArrayF] = Field(
         default=None, description="HOPG reference stage position(s), shape (2,) or (n_hopg, 2)."
     )
+    hopg_height_m: Optional[float] = Field(
+        default=None,
+        description="HOPG reference sample height (m) - its own Z, separate from the library height plane.",
+    )
     height_cal: Optional[NDArrayF] = Field(
         default=None, description="Height-calibration points (M, 3) columns [x, y, height]."
     )

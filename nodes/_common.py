@@ -38,6 +38,7 @@ def scan_params(condition: str, afm: Optional[AFM]) -> ScanParams:
     light = condition == "light"
     return ScanParams(
         illumination=(afm.illumination if (light and afm) else (1.0 if light else 0.0)),
+        scan_direction=("up" if light else "down"),        # protocol: dark=ScanDown, light=ScanUp
         dz=(afm.lift_height_m if afm else None),
         setpoint=(afm.setpoint_ratio if afm else None),
         trigger_point=(afm.trigger_point if afm else None),

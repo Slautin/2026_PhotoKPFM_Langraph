@@ -1,6 +1,6 @@
 meta:
-  sample_name: PEA_BDA_FAPI_3
-  experiment_name: 20260311_ternary
+  sample_name: PEA_BDA_FAPI_4
+  experiment_name: 20261222_FAPI_BD_PEA
   data_folder: "C:/Users/Asylum User/Documents/AEtesting/data_exchange"
   random_seed: 42
 
@@ -20,13 +20,13 @@ gp:
 
 acquisition:
   seeds:
-    - {FA: 100}
-    - {PEA: 100}
+    - {FA: 100}            # FAPI corner
+    - {FA: 84, BDA: 16}    # near FAPI (one step along the FA-BDA edge)
+    - {PEA: 100}           # PEA endmember
     - {BDA: 100}
-    - {FA: 50, PEA: 50}
-    - {FA: 34, BDA: 33, PEA: 33}
+ 
   n_steps: 15
-  ref_interval: 3
+  ref_interval: 5
   allow_resampling: false
   acq_type: MU
 
@@ -41,8 +41,10 @@ afm:
   illumination_delay_s: 20
   kpfm_mode: AM_dual
   nap_tip_voltage_v: 3.0
-  scan_size_m: 5.0e-6
-  scan_pixels: 128
-  setpoint_ratio: 0.606
-  withdraw_m: 500.0e-6
-  probe: {model: SCM-PIT-V2, coating: PtIr}
+  scan_size_m: 5e-6
+  scan_pixels: 64
+  scan_rate_hz: 0.6            
+  setpoint_ratio: 0.65
+  withdraw_m: 3000.0e-6
+  lift_height_m: 100.0e-9
+  probe: {model: Multi75EG, spring_constant_n_m: 2.91, resonance_khz: 76.3, sensitivity_nm_v: 113.36}
